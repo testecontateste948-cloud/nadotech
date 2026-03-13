@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Login - NadoTech{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>NadoTech</h1>
+    <h2>Sistema da Oficina</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+            <div class="flash {{ cat }}">{{ msg }}</div>
+        {% endfor %}
+    {% endwith %}
+    <form method="POST" action="{{ url_for('login') }}">
+        <div class="form-group">
+            <label for="user_id">ID do Telegram</label>
+            <input type="text" id="user_id" name="user_id" placeholder="Ex: 123456789" required autofocus>
+        </div>
+        <button type="submit" class="btn btn-block">Entrar</button>
+    </form>
+    <p style="margin-top: 16px; font-size: 0.85rem; color: var(--text-muted);">
+        Para obter seu ID, envie uma mensagem para <strong>@userinfobot</strong> no Telegram.
+    </p>
+</div>
+{% endblock %}

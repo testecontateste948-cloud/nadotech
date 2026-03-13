@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Cadastrar Produto - NadoTech{% endblock %}
+{% block content %}
+<div class="nav">
+    <a href="{{ url_for('dashboard') }}">← Voltar</a>
+</div>
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+{% endwith %}
+<div class="card">
+    <h1>Cadastrar Produto</h1>
+    <h2>Registre um novo produto para venda</h2>
+    <form method="POST" action="{{ url_for('produtos_cadastrar') }}">
+        <div class="form-group">
+            <label for="nome">Nome do produto</label>
+            <input type="text" id="nome" name="nome" required placeholder="Ex: Fone de Ouvido, Carregador">
+        </div>
+        <div class="form-group">
+            <label for="valor">Valor unitário (R$)</label>
+            <input type="text" id="valor" name="valor" placeholder="0.00" required>
+        </div>
+        <div class="form-group">
+            <label for="quantidade">Quantidade em estoque</label>
+            <input type="number" id="quantidade" name="quantidade" min="0" required placeholder="0">
+        </div>
+        <div class="form-group">
+            <label>Valor total em estoque</label>
+            <input type="text" id="valor_total_estoque" readonly placeholder="R$ 0.00" style="background: rgba(255,255,255,0.08); color: var(--accent);">
+        </div>
+        <button type="submit" class="btn btn-block">Cadastrar Produto</button>
+    </form>
+</div>
+
+<script>
+const valorInput = document.getElementById('valor');
+const quantidadeInput = document.getElementById('quantidade');
+const valorTotalEstoqueInput = document.getElementById('valor_total_estoque');
+
+function calcularValorTotal() {
+    const valor = parseFloat(valorInput.value.replace(',', '.')) || 0;
+    const quantidade = parseInt(quantidadeInput.value) || 0;
+    const total = valor * quantidade;
+    valorTotalEstoqueInput.value = `R$ ${total.toFixed(2).replace('.', ',')}`;
+}
+
+valorInput.addEventListener('input', calcularValorTotal);
+quantidadeInput.addEventListener('input', calcularValorTotal);
+</script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Estoque de Produtos - NadoTech{% endblock %}
+{% block content %}
+<div class="nav">
+    <a href="{{ url_for('dashboard') }}">← Voltar</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('produtos_relatorio_pdf') }}" style="color: #4CAF50; font-weight: bold;">📄 Gerar PDF</a>
+</div>
+<div class="card">
+    <h1>Estoque de Produtos</h1>
+    <h2>Produtos cadastrados e estoque atual</h2>
+    
+    {% if produtos %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+            <thead>
+                <tr style="border-bottom: 2px solid var(--accent);">
+                    <th style="text-align: left; padding: 12px 8px; color: var(--accent);">Produto</th>
+                    <th style="text-align: right; padding: 12px 8px; color: var(--accent);">Valor Unit.</th>
+                    <th style="text-align: center; padding: 12px 8px; color: var(--accent);">Estoque</th>
+                    <th style="text-align: right; padding: 12px 8px; color: var(--accent);">Total Estocado</th>
+                    <th style="text-align: center; padding: 12px 8px; color: var(--accent);">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for produto in produtos %}
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.06);">
+                    <td style="padding: 12px 8px;">{{ produto.nome }}</td>
+                    <td style="text-align: right; padding: 12px 8px;">R$ {{ "%.2f"|format(produto.valor_unitario) }}</td>
+                    <td style="text-align: center; padding: 12px 8px;">
+                        <span style="color: #ff6b6b; font-weight: bold;" {% if produto.estoque != 0 %}hidden{% endif %}>
+                            {{ produto.estoque }}
+                        </span>
+                        <span {% if produto.estoque == 0 %}hidden{% endif %}>
+                            {{ produto.estoque }}
+                        </span>
+                    </td>
+                    <td style="text-align: right; padding: 12px 8px;">
+                        R$ {{ "%.2f"|format(produto.valor_unitario * produto.estoque) }}
+                    </td>
+                    <td style="text-align: center; padding: 12px 8px;">
+                        <a href="{{ url_for('produtos_editar', produto_id=produto.id) }}" 
+                           style="background-color: #4CAF50; color: white; padding: 6px 12px; 
+                                  text-decoration: none; border-radius: 4px; font-size: 0.9em;">
+                            ✏️ Editar
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-muted); margin: 20px 0;">Nenhum produto cadastrado.</p>
+    {% endif %}
+</div>
+{% endblock %}

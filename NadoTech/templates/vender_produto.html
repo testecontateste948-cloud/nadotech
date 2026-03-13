@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Vender Produto - NadoTech{% endblock %}
+{% block content %}
+<div class="nav">
+    <a href="{{ url_for('dashboard') }}">← Voltar</a>
+</div>
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+{% endwith %}
+<div class="card">
+    <h1>Vender Produto</h1>
+    <h2>Selecione o produto e informe a quantidade</h2>
+    
+    {% if produtos %}
+    <form method="POST" action="{{ url_for('produtos_vender') }}">
+        <div class="form-group">
+            <label for="produto_id">Produto</label>
+            <select id="produto_id" name="produto_id" required onchange="atualizarInfoProduto()">
+                <option value="">Selecione um produto...</option>
+                {% for produto in produtos %}
+                <option value="{{ produto.id }}" 
+                        data-valor="{{ produto.valor_unitario }}" 
+                        data-estoque="{{ produto.estoque }}" style="color: black;">
+                    {{ produto.nome }} - R$ {{ "%.2f"|format(produto.valor_unitario) }} (Estoque: {{ produto.estoque }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="quantidade">Quantidade</label>
+            <input type="number" id="quantidade" name="quantidade" min="1" required placeholder="0" onchange="calcularVenda()" oninput="calcularVenda()">
+        </div>
+        
+        <div class="form-group">
+            <label>Valor da venda</label>
+            <input type="text" id="valor_venda" readonly placeholder="R$ 0.00" style="background: rgba(255,255,255,0.08); color: var(--accent);">
+        </div>
+        
+        <div class="form-group">
+            <label>Valor estocado (total em estoque)</label>
+            <input type="text" id="valor_estocado" readonly placeholder="R$ 0.00" style="background: rgba(255,255,255,0.08);">
+        </div>
+        
+        <button type="submit" class="btn btn-block">Realizar Venda</button>
+    </form>
+    {% else %}
+    <p style="color: var(--text-muted); margin: 20px 0;">Nenhum produto cadastrado.</p>
+    <a href="{{ url_for('produtos_cadastrar') }}" class="btn btn-block">Cadastrar Primeiro Produto</a>
+    {% endif %}
+</div>
+
+<script>
+const produtoSelect = document.getElementById('produto_id');
+const quantidadeInput = document.getElementById('quantidade');
+const valorVendaInput = document.getElementById('valor_venda');
+const valorEstocadoInput = document.getElementById('valor_estocado');
+
+function atualizarInfoProduto() {
+    const selectedOption = produtoSelect.options[produtoSelect.selectedIndex];
+    const estoque = parseInt(selectedOption.getAttribute('data-estoque')) || 0;
+    const valor = parseFloat(selectedOption.getAttribute('data-valor')) || 0;
+    
+    // Atualiza valor estocado
+    const valorEstocado = valor * estoque;
+    valorEstocadoInput.value = `R$ ${valorEstocado.toFixed(2).replace('.', ',')}`;
+    
+    // Limpa quantidade e valor venda se mudou produto
+    quantidadeInput.value = '';
+    valorVendaInput.value = 'R$ 0.00';
+}
+
+function calcularVenda() {
+    const selectedOption = produtoSelect.options[produtoSelect.selectedIndex];
+    const valor = parseFloat(selectedOption.getAttribute('data-valor')) || 0;
+    const quantidade = parseInt(quantidadeInput.value) || 0;
+    
+    const totalVenda = valor * quantidade;
+    valorVendaInput.value = `R$ ${totalVenda.toFixed(2).replace('.', ',')}`;
+}
+</script>
+{% endblock %}

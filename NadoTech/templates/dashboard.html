@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - NadoTech{% endblock %}
+{% block content %}
+<div class="nav">
+    <span style="color: var(--text-muted);">Olá, {{ session.get('nome', '') }}</span>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('logout') }}">Sair</a>
+</div>
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+{% endwith %}
+<div class="card">
+    <h1>Menu</h1>
+    <h2>Escolha uma opção</h2>
+    <div class="links">
+        <a href="{{ url_for('pecas_entrada') }}" class="btn btn-ghost">Entrada de Peças</a>
+        <a href="{{ url_for('pecas_saida') }}" class="btn btn-ghost">Saída de Peças</a>
+        <a href="{{ url_for('pecas_relatorio_pdf') }}" class="btn btn-ghost">
+            <i class="fas fa-file-pdf"></i> Relatório de Peças
+        </a>
+    </div>
+    <!-- Na seção de Relatórios e Diagnóstico -->
+    <h2 style="margin-top: 30px;">Relatórios e Feedback</h2>
+    <div class="links">
+        <a href="{{ url_for('feedback_cliente') }}" class="btn btn-ghost">
+            <i class="fas fa-comment"></i> Novo Feedback
+        </a>
+        <a href="{{ url_for('feedback_lista') }}" class="btn btn-ghost">
+            <i class="fas fa-list"></i> Lista de Feedbacks
+        </a>
+        <a href="{{ url_for('feedback_relatorio_pdf') }}" class="btn btn-ghost">
+            <i class="fas fa-file-pdf"></i> Gerar Relatório PDF
+        </a>
+    </div>
+
+    <h2 style="margin-top: 30px;">Produtos e Vendas</h2>
+    <div class="links">
+        <a href="{{ url_for('produtos_cadastrar') }}" class="btn btn-ghost">Cadastrar Produtos</a>
+        <a href="{{ url_for('produtos_vender') }}" class="btn btn-ghost">Vender Produto</a>
+        <a href="{{ url_for('produtos_estoque') }}" class="btn btn-ghost">Ver Estoque</a>
+        <a href="{{ url_for('produtos_relatorio_pdf') }}" class="btn btn-ghost">
+            <i class="fas fa-file-pdf"></i> Relatório de Estoque
+        </a>
+    </div>
+</div>
+{% endblock %}

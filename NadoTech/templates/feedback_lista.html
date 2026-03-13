@@ -1,0 +1,502 @@
+{% extends "base.html" %}
+{% block title %}Lista de Feedbacks - NadoTech{% endblock %}
+{% block content %}
+<div class="nav">
+    <span style="color: var(--text-muted);">Olá, {{ session.get('nome', '') }}</span>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('logout') }}">Sair</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('feedback_cliente') }}">Novo Feedback</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('feedback_relatorio_pdf') }}" style="color: #4CAF50; font-weight: bold;">📄 Gerar PDF</a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div class="card">
+    <h1>📋 Lista de Feedbacks</h1>
+    
+    <!-- Filtros -->
+    <div class="filtros-container">
+        <form method="GET" class="filtros-form">
+            <div class="filtros-row">
+                <div class="filtro-group">
+                    <label for="status">Status:</label>
+                    <select name="status" id="status">
+                        <option value="">Todos</option>
+                        <option value="Concluído" {% if request.args.get('status') == 'Concluído' %}selected{% endif %}>✅ Concluído</option>
+                        <option value="Em andamento" {% if request.args.get('status') == 'Em andamento' %}selected{% endif %}>🔄 Em andamento</option>
+                        <option value="Aguardando peças" {% if request.args.get('status') == 'Aguardando peças' %}selected{% endif %}>⏳ Aguardando peças</option>
+                        <option value="Orçamento" {% if request.args.get('status') == 'Orçamento' %}selected{% endif %}>💰 Orçamento</option>
+                        <option value="Cancelado" {% if request.args.get('status') == 'Cancelado' %}selected{% endif %}>❌ Cancelado</option>
+                    </select>
+                </div>
+                
+                <div class="filtro-group">
+                    <label for="data_inicio">Data Início:</label>
+                    <input type="date" name="data_inicio" id="data_inicio" value="{{ request.args.get('data_inicio', '') }}">
+                </div>
+                
+                <div class="filtro-group">
+                    <label for="data_fim">Data Fim:</label>
+                    <input type="date" name="data_fim" id="data_fim" value="{{ request.args.get('data_fim', '') }}">
+                </div>
+                
+                <div class="filtro-group">
+                    <label for="busca">Buscar:</label>
+                    <input type="text" name="busca" id="busca" placeholder="Nome ou telefone..." value="{{ request.args.get('busca', '') }}">
+                </div>
+                
+                <div class="filtro-actions">
+                    <button type="submit" class="btn-filtrar">Filtrar</button>
+                    <a href="{{ url_for('feedback_lista') }}" class="btn-limpar">Limpar</a>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Estatísticas -->
+    <div class="estatisticas-container">
+        <div class="estatistica-card">
+            <span class="estatistica-valor">{{ estatisticas.total_feedbacks }}</span>
+            <span class="estatistica-label">Total de Feedbacks</span>
+        </div>
+        <div class="estatistica-card">
+            <span class="estatistica-valor">R$ {{ "%.2f"|format(estatisticas.valor_total) }}</span>
+            <span class="estatistica-label">Valor Total</span>
+        </div>
+        <div class="estatistica-card">
+            <span class="estatistica-valor">{{ estatisticas.concluidos }}</span>
+            <span class="estatistica-label">Concluídos</span>
+        </div>
+        <div class="estatistica-card">
+            <span class="estatistica-valor">{{ estatisticas.em_andamento }}</span>
+            <span class="estatistica-label">Em Andamento</span>
+        </div>
+    </div>
+    
+    <!-- Lista de Feedbacks -->
+    {% if feedbacks %}
+        <div class="feedbacks-lista">
+            {% for fb in feedbacks %}
+            {# CORREÇÃO 1: Criar uma classe segura para CSS substituindo espaços e caracteres especiais #}
+            {% set status_class = fb.status|lower|replace(' ', '-')|replace('á', 'a')|replace('ã', 'a')|replace('ç', 'c') %}
+            <div class="feedback-card {{ status_class }}">
+                <div class="feedback-header">
+                    <div class="cliente-info">
+                        <h3>{{ fb.nome }}</h3>
+                        <span class="telefone">📞 {{ fb.telefone }}</span>
+                    </div>
+                    <div class="status-badge {{ status_class }}">
+                        {% if fb.status == 'Concluído' %}✅{% endif %}
+                        {% if fb.status == 'Em andamento' %}🔄{% endif %}
+                        {% if fb.status == 'Aguardando peças' %}⏳{% endif %}
+                        {% if fb.status == 'Orçamento' %}💰{% endif %}
+                        {% if fb.status == 'Cancelado' %}❌{% endif %}
+                        {{ fb.status }}
+                    </div>
+                </div>
+                
+                <div class="feedback-body">
+                    <div class="servico-info">
+                        <strong>🔧 Serviço:</strong>
+                        <p>{{ fb.servico }}</p>
+                    </div>
+                    
+                    <div class="avaliacao-info">
+                        <strong>📝 Avaliação:</strong>
+                        <p>{{ fb.avaliacao }}</p>
+                    </div>
+                    
+                    <div class="detalhes-grid">
+                        <div class="detalhe-item">
+                            <span class="detalhe-label">Valor:</span>
+                            <span class="detalhe-valor">R$ {{ "%.2f"|format(fb.valor) }}</span>
+                        </div>
+                        <div class="detalhe-item">
+                            <span class="detalhe-label">Garantia:</span>
+                            <span class="detalhe-valor">{{ fb.garantia_dias or 90 }} dias</span>
+                        </div>
+                        <div class="detalhe-item">
+                            <span class="detalhe-label">Data:</span>
+                            {# CORREÇÃO 2: Verificar se data_registro existe antes de fatiar #}
+                            <span class="detalhe-valor">
+                                {% if fb.data_registro and fb.data_registro|length >= 16 %}
+                                    {{ fb.data_registro[:10] }} {{ fb.data_registro[11:16] }}
+                                {% elif fb.data_registro and fb.data_registro|length >= 10 %}
+                                    {{ fb.data_registro[:10] }}
+                                {% else %}
+                                    {{ fb.data_registro or 'N/A' }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="detalhe-item">
+                            <span class="detalhe-label">Balconista:</span>
+                            <span class="detalhe-valor">{{ fb.balconista_nome or 'N/A' }}</span>
+                        </div>
+                        {% if fb.concluido_em %}
+                        <div class="detalhe-item">
+                            <span class="detalhe-label">Concluído em:</span>
+                            {# CORREÇÃO 3: Verificar se concluido_em existe antes de fatiar #}
+                            <span class="detalhe-valor">
+                                {% if fb.concluido_em and fb.concluido_em|length >= 10 %}
+                                    {{ fb.concluido_em[:10] }}
+                                {% else %}
+                                    {{ fb.concluido_em or 'N/A' }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="feedback-actions">
+                    <a href="{{ url_for('feedback_editar', feedback_id=fb.id) }}" class="btn-action btn-editar">✏️ Editar</a>
+                    {# CORREÇÃO 4: Corrigir o botão de exclusão #}
+                    <form method="POST" action="{{ url_for('feedback_excluir', feedback_id=fb.id) }}" style="display: inline;" onsubmit="return confirmarExclusao('{{ fb.nome }}');">
+                        <button type="submit" class="btn-action btn-excluir">🗑️ Excluir</button>
+                    </form>
+                    {% if fb.status != 'Concluído' %}
+                    <a href="{{ url_for('feedback_concluir', feedback_id=fb.id) }}" class="btn-action btn-concluir">✅ Concluir</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="sem-registros">
+            <p>Nenhum feedback encontrado.</p>
+            <a href="{{ url_for('feedback_cliente') }}" class="btn-novo-feedback">+ Novo Feedback</a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Estilos (CORREÇÃO 5: Adicionar classes CSS para todos os status) -->
+<style>
+.filtros-container {
+    background-color: var(--bg-secondary, #f5f5f5);
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+.filtros-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: flex-end;
+}
+
+.filtro-group {
+    flex: 1;
+    min-width: 150px;
+}
+
+.filtro-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.9em;
+    color: black;
+    font-weight: bold;
+}
+
+.filtro-group select,
+.filtro-group input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    color: black;
+}
+
+.filtro-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.btn-filtrar,
+.btn-limpar {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-filtrar {
+    background-color: var(--primary-color, #4CAF50);
+    color: white;
+}
+
+.btn-limpar {
+    background-color: #6c757d;
+    color: white;
+}
+
+.estatisticas-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.estatistica-card {
+    background: linear-gradient(135deg, var(--primary-color, #4CAF50), var(--primary-dark, #45a049));
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.estatistica-valor {
+    display: block;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.estatistica-label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.feedbacks-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.feedback-card {
+    background-color: var(--card-bg, white);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border-left: 4px solid #ddd;
+    color: black;
+}
+
+/* CORREÇÃO 6: Classes CSS corrigidas para todos os status */
+.feedback-card.concluido {
+    border-left-color: #28a745;
+}
+
+.feedback-card.em-andamento {
+    border-left-color: #ffc107;
+}
+
+.feedback-card.aguardando-pecas {
+    border-left-color: #17a2b8;
+}
+
+.feedback-card.orcamento {
+    border-left-color: #6f42c1;
+}
+
+.feedback-card.cancelado {
+    border-left-color: #dc3545;
+}
+
+.feedback-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.cliente-info h3 {
+    margin: 0 0 5px 0;
+    color: var(--text-color);
+}
+
+.telefone {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.status-badge {
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.status-badge.concluido {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.status-badge.em-andamento {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.status-badge.aguardando-pecas {
+    background-color: #d1ecf1;
+    color: #0c5460;
+}
+
+.status-badge.orcamento {
+    background-color: #e2d5f2;
+    color: #563d7c;
+}
+
+.status-badge.cancelado {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.feedback-body {
+    margin-bottom: 15px;
+}
+
+.servico-info,
+.avaliacao-info {
+    margin-bottom: 15px;
+}
+
+.servico-info strong,
+.avaliacao-info strong {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--text-muted);
+}
+
+.servico-info p,
+.avaliacao-info p {
+    margin: 0;
+    line-height: 1.6;
+    background-color: var(--bg-secondary, #f9f9f9);
+    padding: 10px;
+    border-radius: 6px;
+}
+
+.detalhes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    background-color: var(--bg-secondary, #f9f9f9);
+    padding: 10px;
+    border-radius: 6px;
+}
+
+.detalhe-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.detalhe-label {
+    font-size: 12px;
+    color: black;
+    margin-bottom: 2px;
+}
+
+.detalhe-valor {
+    font-weight: bold;
+    color: black;
+}
+
+.feedback-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    border-top: 1px solid #eee;
+    padding-top: 15px;
+    margin-top: 15px;
+}
+
+.btn-action {
+    padding: 6px 12px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 13px;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-editar {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-excluir {
+    background-color: #dc3545;
+    color: white;
+}
+
+.btn-concluir {
+    background-color: #28a745;
+    color: white;
+}
+
+.sem-registros {
+    text-align: center;
+    padding: 40px;
+    background-color: var(--bg-secondary, #f9f9f9);
+    border-radius: 10px;
+    color: black;
+}
+
+.btn-novo-feedback {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 10px 25px;
+    background-color: var(--primary-color, #4CAF50);
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+@media (max-width: 768px) {
+    .filtros-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .filtro-actions {
+        justify-content: stretch;
+    }
+    
+    .btn-filtrar,
+    .btn-limpar {
+        flex: 1;
+        text-align: center;
+    }
+    
+    .feedback-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .feedback-actions {
+        flex-wrap: wrap;
+    }
+    
+    .btn-action {
+        flex: 1;
+        text-align: center;
+    }
+}
+</style>
+
+<!-- Script para confirmação de exclusão -->
+<script>
+function confirmarExclusao(nome) {
+    return confirm(`Tem certeza que deseja excluir o feedback de ${nome}?`);
+}
+</script>
+{% endblock %}

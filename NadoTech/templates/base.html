@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NadoTech{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f0f12;
+            --bg-card: #1a1a1f;
+            --accent: #00d4aa;
+            --accent-dim: #00a884;
+            --text: #e8e8ec;
+            --text-muted: #888;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .container { max-width: 520px; margin: 0 auto; padding: 24px; }
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+        h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; color: var(--text-muted); }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1rem;
+        }
+        input:focus { outline: none; border-color: var(--accent); }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: var(--accent);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+        .btn:hover { background: var(--accent-dim); }
+        .btn-block { width: 100%; }
+        .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+        .btn-ghost:hover { background: rgba(0,212,170,0.15); }
+        .nav { margin-bottom: 24px; }
+        .nav a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; }
+        .nav a:hover { color: var(--accent); }
+        .flash { padding: 12px; border-radius: 10px; margin-bottom: 16px; }
+        .flash.success { background: rgba(0,212,170,0.15); color: var(--accent); }
+        .flash.error { background: rgba(255,80,80,0.15); color: #ff6b6b; }
+        .flash.info { background: rgba(100,150,255,0.15); color: #6ba3ff; }
+        .links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+        .links a { flex: 1; min-width: 140px; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
